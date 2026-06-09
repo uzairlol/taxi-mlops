@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: taxi-mlops-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist the SQLite feature store and monitoring CSV across restarts
+      - ../data:/app/data
+      # Allow updating the model without rebuilding the image
+      - ../models:/app/models
+    restart: unless-stopped

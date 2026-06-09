@@ -1,0 +1,73 @@
+# =============================================================================
+# Taxi Demand Forecasting - Central Configuration
+# =============================================================================
+
+data:
+  raw_file: "data/raw/yellow_tripdata_2026-01.parquet"
+  processed_file: "data/processed/processed_demand.parquet"
+  monitoring_log: "data/monitoring_logs.csv"
+  feature_store_db: "data/feature_store.db"
+
+  # Date filter for raw data cleaning
+  start_date: "2026-01-01 00:00:00"
+  end_date: "2026-01-31 23:59:59"
+
+  # Chronological train/val split
+  split_date: "2026-01-25 00:00:00"
+
+  # Zone ID bounds (NYC TLC standard)
+  min_zone_id: 1
+  max_zone_id: 265
+
+  # Feature store TTL: evict records older than this many hours
+  feature_store_ttl_hours: 200  # slightly above max lag (168h)
+
+model:
+  output_path: "models/taxi_demand_model.pkl"
+  mlflow_experiment: "Taxi_Demand_Forecasting"
+  mlflow_registered_model: "taxi_demand_forecasting"
+  random_state: 42
+
+  # Default (fallback) hyperparameters used if Optuna is disabled
+  defaults:
+    n_estimators: 150
+    max_depth: 6
+    learning_rate: 0.1
+    subsample: 1.0
+    colsample_bytree: 1.0
+
+  # Optuna hyperparameter search space
+  optuna:
+    enabled: true
+    n_trials: 15
+    timeout_seconds: 300
+    search_space:
+      n_estimators: [50, 400]
+      max_depth: [3, 10]
+      learning_rate: [0.01, 0.3]
+      subsample: [0.6, 1.0]
+      colsample_bytree: [0.6, 1.0]
+
+features:
+  target: "demand"
+  columns:
+    - "PULocationID"
+    - "hour"
+    - "day_of_week"
+    - "is_weekend"
+    - "month"
+    - "demand_lag_1"
+    - "demand_lag_24"
+    - "demand_lag_168"
+    - "rolling_mean_3h"
+    - "rolling_mean_24h"
+  lag_hours: [1, 24, 168]
+  rolling_windows: [3, 24]
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+
+simulation:
+  api_url: "http://localhost:8000"
+  default_delay_seconds: 0.05
